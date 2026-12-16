@@ -1,0 +1,5 @@
+pde/__pycache__/
+pde/rate_results/
+pde/*.txt
+*.png
+*.pdf
