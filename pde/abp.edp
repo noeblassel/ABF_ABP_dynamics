@@ -41,7 +41,7 @@ macro abpBias(density, biasOut)
   biasOut = alpha*partial1LogMarginal;
 } // EOM
 
-// implicit time-step, with linear problem solved using GMRES (with warm guess and alpha=0 preconditionner)
+// implicit time-step, with linear problem solved using GMRES (warm guess and alpha=0 preconditionner)
 macro implicitStep
 {
   Pi1(psiOld, marginalPsi);

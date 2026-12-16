@@ -1,0 +1,96 @@
+// abf.edp (Noe Blassel, December 2026)
+// ABF nonlinear Fokker-Planck solver (see Section 3.2)
+
+include "potential.idp"
+include "solver.idp"
+
+outputPrefix = outputDirectory + "/abf_alpha" + alpha + parameterTag;
+
+V1 meanForceNumerator, marginalPsi, marginalPsiFloored, meanForce, bias;
+V2 partial1VTimesPsi;
+V2 biasForce = 0;   // (defined on 2D domain)
+
+// definition of the biasing term
+varf biasForm(u, v) = int2d(mesh2D)(u*biasForce*dx(v));
+matrix biasMatrix;
+
+macro abfBias(density, biasOut)
+{
+  partial1VTimesPsi[] = partial1VNodal[] .* density[];
+  Pi1(partial1VTimesPsi, meanForceNumerator);
+  Pi1(density, marginalPsi);
+  biasOut = -gamma*meanForceNumerator/max(marginalPsi, epsilon);
+} // EOM
+
+// ABF FEM matrix (as a linear operator for GMRES)
+func real[int] applySystemMatrix(real[int] &vector) {
+  real[int] result = unbiasedMatrix * vector;
+  real[int] biasPart = biasMatrix * vector;
+  result += biasPart;
+  return result;
+}
+
+// implicit time-step, with linear problem solved using GMRES (warm guess and alpha=0 preconditionner)
+macro implicitStep
+{
+  partial1VTimesPsi[] = partial1VNodal[] .* psiOld[];
+  Pi1(partial1VTimesPsi, meanForceNumerator);
+  Pi1(psiOld, marginalPsi);
+  marginalPsiFloored = max(marginalPsi, epsilon);
+  meanForce = meanForceNumerator / marginalPsiFloored;
+  biasForce[] = R * meanForce[];
+  biasForce[] *= -gamma;
+  biasMatrix = biasForm(V2, V2);
+  real[int] rightHandSide = massOverTimeStep * psiOld[];
+  psi[] = 2*psiOld[]; psi[] -= psiOlder[];
+  LinearGMRES(applySystemMatrix, psi[], rightHandSide, precon=preconditioner, nbiter=300, eps=gmresTolerance);
+  clampNormalize(psi);
+} // EOM
+
+include "fixed_point.idp"
+
+// normalized initial condition
+psi = psiInitial; psiOld = psi;
+real rawMass = int2d(mesh2D)(psiOld); psiOld[] /= rawMass; psi = psiOld; psiOlder = psiOld;
+
+// snapshot initial state
+abfBias(psi, bias);
+psiFrames(frameCount, :) = psi[]; marginalFrames(frameCount, :) = marginalPsi[]; biasFrames(frameCount, :) = bias[];
+frameTimes(frameCount) = 0.0; frameCount++;
+
+real initialMass = int2d(mesh2D)(psi);
+cout << "ABF n1: " << n1 << " ndof: " << V2.ndof << " dt: " << timeStep << " T: " << finalTime
+     << " " << parameterTag << " alpha: " << alpha << " mass0: " << initialMass << endl;
+ofstream traceFile(outputPrefix + "_trace.txt");
+traceFile.precision(12);
+traceFile << "# t  L1(psi - psi_inf)  H(psi | psi_inf)  L1(psi^{n+1} - psi^n)/dt  L1(psi - psi_inf_h)  H(psi | psi_inf_h)" << endl;
+traceFile << 0.0 << " " << int2d(mesh2D)(abs(psi - psiInf)) << " " << relativeEntropy(psi) << " " << 0.0
+          << " " << int2d(mesh2D)(abs(psi - psiInfDiscrete)) << " " << relativeEntropyDiscrete(psi) << endl;
+
+int step = 0;
+for (real t = 0; t < finalTime - 1e-12; t += timeStep) {
+  implicitStep
+  psiOlder = psiOld;
+  psiOld = psi;
+  step++;
+  bool stop = entropyStop > 0 && relativeEntropyDiscrete(psi) < entropyStop;
+  if (step % traceStride == 0 || t + timeStep >= finalTime - 1e-12 || stop)   // output on last step
+    traceFile << t + timeStep << " " << int2d(mesh2D)(abs(psi - psiInf)) << " " << relativeEntropy(psi)
+              << " " << int2d(mesh2D)(abs(psi - psiOlder))/timeStep
+              << " " << int2d(mesh2D)(abs(psi - psiInfDiscrete)) << " " << relativeEntropyDiscrete(psi) << endl;
+  if (stop) break;
+
+  if (frameStride > 0) if (step % frameStride == 0) {
+    real mass = int2d(mesh2D)(psi);
+    real minimum = psi[].min;
+    abfBias(psi, bias);
+    psiFrames(frameCount, :) = psi[]; marginalFrames(frameCount, :) = marginalPsi[]; biasFrames(frameCount, :) = bias[];
+    frameTimes(frameCount) = t + timeStep; frameCount++;
+    cout << "  t=" << t + timeStep << "  mass=" << mass << "  dmass=" << mass - initialMass
+         << "  min(psi)=" << minimum << endl;
+  }
+}
+
+if (frameStride > 0) {
+  include "write_frames.idp";
+}
