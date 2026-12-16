@@ -1,0 +1,38 @@
+// r_alpha.edp (Noe Blassel, December 2026)
+
+// Computes the Poincaré constant of the x1-marginal steady-state of ABX. A line "D alpha R" is appended to -out.
+// Usage:  FreeFem++ -nw r_alpha.edp -D 3 -alphaTemp 1 [-n 300] [-out R_alpha.txt]
+
+load "msh3"
+include "getARGV.idp"
+
+real D          = getARGV("-D", 3.0); // macroscopic barrier
+real alpha      = getARGV("-alphaTemp", 1.0); // biasing parameter
+int  nodes      = getARGV("-n", 300);               // number of nodes in 1D mesh
+string outputFile = getARGV("-out", "R_alpha.txt");
+
+meshL mesh1D = segment(nodes, [x]);
+fespace V1(mesh1D, P1, periodic=[[1],[2]]);
+
+
+V1 weight = exp(-D*(cos(4*pi*x) + 1)/(1.0 + alpha));   // steady state, exp(-(A - min A)/(1+alpha))
+
+varf shiftedStiffnessForm(u, v) = int1d(mesh1D)( weight*(dx(u)*dx(v) + u*v) ); // shift by -1
+varf weightedMassForm(u, v)     = int1d(mesh1D)( weight*u*v );
+
+matrix shiftedStiffness = shiftedStiffnessForm(V1, V1, solver=sparsesolver);
+matrix weightedMass     = weightedMassForm(V1, V1);
+
+real[int] eigenvalues(3); V1[int] eigenvectors(3);
+
+int converged = EigenValue(shiftedStiffness, weightedMass, sym=true, sigma=-1.0, value=eigenvalues,
+                           vector=eigenvectors, tol=1e-12, maxit=0, ncv=0); // shift-inverse by -1
+
+real Ralpha = eigenvalues[1]; // spectral gap
+
+cout << "D: " << D << " alpha: " << alpha << " | R: " << Ralpha << endl;
+{
+  ofstream file(outputFile, append);
+  file.precision(6);
+  file << D << " " << alpha << " " << Ralpha << endl;
+}
