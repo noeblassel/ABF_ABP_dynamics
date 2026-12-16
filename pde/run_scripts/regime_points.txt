@@ -1,0 +1,5 @@
+# regime_points.txt: exp D rho C alpha
+LARGE_RHO   3    3600  0.025  1.8
+LARGE_M     3    25    20     1
+LARGE_R     0.5  1     0.5    1
+LARGE_M_RHO 3    3600  1      1.8
