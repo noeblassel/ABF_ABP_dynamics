@@ -12,7 +12,7 @@ Figures 2 and 3. The methods are described in Sections 3.1–3.2 of the paper.
 | `write_frames.idp` | output utility functions |
 | `r_alpha.edp` | compute $R_\alpha$, the spectral gap of the biased marginal $\propto\exp\left(−A/(1+\alpha)\right)$ |
 | `run_scripts/` | `run_list.py` lists the runs of a parameter grid; `run_rates.sh` runs them locally, `submit_rates.sh` as SLURM array jobs |
-| `plot_scripts/` | `plot_rates.py` (Figure 3), `plot_regimes.py` (Figure 2), `plot_potentials.py` (potential definitions) |
+| `plot_scripts/` | `plot_rates.py` (Figure 3), `plot_regimes.py` (Figure 2), `plot_potentials.py` (shared plotting utilities) |
 
 Requirements: FreeFEM++, and Python 3 with numpy, matplotlib, seaborn and a LaTeX installation.
 See file headers for usage description.
@@ -42,7 +42,7 @@ python3 plot_scripts/plot_regimes.py
 
 # Figure 3
 run_scripts/run_rates.sh
-python3 plot_scripts/plot_rates.py --heatmap --points run_scripts/potential_points.txt
+python3 plot_scripts/plot_rates.py --points run_scripts/potential_points.txt
 ```
 
 On a SLURM cluster, use `run_scripts/submit_rates.sh` with the same variables (`SUBMIT=0` for a dry
