@@ -1,0 +1,33 @@
+// fixed_point.idp (Noe Blassel, December 2026)
+
+// Computes the discrete stationary state of a numerical scheme using a fixed point iteration
+// Included by abf.edp / abp.edp after implicitStep.
+{
+  real runTimeStep = timeStep;
+  timeStep = fixedPointTimeStep;
+
+  unbiasedMatrix = unbiasedForm(V2, V2, solver=sparsesolver); // Fokker-Planck contribution
+  massOverTimeStep = massOverTimeStepForm(V2, V2); // time-stepping contribution
+
+  psiOld = psiInf; psiOlder = psiOld; // warm start from interpolated analytic solution
+
+  real fixedPointIncrement = 1;
+  int fixedPointSteps = 0;
+
+  while (fixedPointSteps < fixedPointMaxSteps && fixedPointIncrement >= fixedPointTolerance) {
+    implicitStep
+    fixedPointIncrement = int2d(mesh2D)(abs(psi - psiOld)); # L1 residual
+    psiOlder = psiOld; psiOld = psi;
+    fixedPointSteps++;
+  }
+
+  psiInfDiscrete = psi;
+  cout << "rho_inf_h: " << fixedPointSteps << "  dt_inf: " << fixedPointTimeStep
+       << ", last L1 increment: " << fixedPointIncrement
+       << (fixedPointIncrement < fixedPointTolerance ? " (converged)" : " (not converged)")
+       << ", L1(psi_inf_h - psi_inf): " << int2d(mesh2D)(abs(psiInfDiscrete - psiInf))
+       << ", H(psi_inf_h | psi_inf): " << relativeEntropy(psiInfDiscrete) << endl;
+  timeStep = runTimeStep;
+  unbiasedMatrix = unbiasedForm(V2, V2, solver=sparsesolver);
+  massOverTimeStep = massOverTimeStepForm(V2, V2);
+}
