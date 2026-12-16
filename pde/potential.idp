@@ -1,0 +1,28 @@
+// potential.idp (Noe Blassel, Dec 2026)
+
+// Definition of the periodic potential described in Section 3.1
+
+include "getARGV.idp"
+
+real D   = getARGV("-D", 3.0);        // macroscopic barrier
+real rho = getARGV("-rho", 3600.0);   // orthogonal stiffness = conditional LSI constant rho
+real C   = getARGV("-C", 1.0);        // |C| = M/rho where M is the coupling constant
+
+macro f(X)      ( C/(2*pi)*sin(2*pi*(X)) ) // EOM   channel axis
+macro fPrime(X) ( C*cos(2*pi*(X)) ) // EOM
+
+func V         = D*cos(4*pi*x) + 0.5*rho*(y - f(x))^2;
+func partial1V = -4*pi*D*sin(4*pi*x) - rho*(y - f(x))*fPrime(x);
+func partial2V = rho*(y - f(x));
+
+real M = rho*abs(C);                  // coupling constant
+
+real L = 6;                           // domain half-width in transverse standard deviations
+real etaMax = L/sqrt(rho);            // domain half-width in physical units
+
+real x1Center = 0.3, x2Center = f(0.3) + 0.5/sqrt(rho); // mean for the initial density
+
+string parameterTag = "_D" + D + "_rho" + rho + "_C" + C;   // output file prefix
+macro writeParameters(file)
+  file << "D " << D << endl << "rho " << rho << endl << "C " << C << endl
+// EOM
