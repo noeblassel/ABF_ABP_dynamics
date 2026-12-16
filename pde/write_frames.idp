@@ -1,0 +1,48 @@
+// write_frames.idp (Noe Blassel, Dec 2026)
+// common output utility functions
+
+{
+  fespace VVertex(mesh2D, P1);
+  VVertex vertexX1 = x, vertexX2 = y;
+  ofstream coordinatesFile(outputPrefix + "_coords.txt");
+  for (int i = 0; i < VVertex.ndof; i++) coordinatesFile << vertexX1[][i] << " " << vertexX2[][i] << endl;
+
+  ofstream trianglesFile(outputPrefix + "_tris.txt");
+  for (int k = 0; k < mesh2D.nt; k++) trianglesFile << mesh2D[k][0] << " " << mesh2D[k][1] << " " << mesh2D[k][2] << endl;
+
+  V1 gridX1 = x;
+  ofstream gridFile(outputPrefix + "_xgrid.txt");
+  for (int i = 0; i < V1.ndof; i++) gridFile << gridX1[][i] << endl;
+
+  ofstream timesFile(outputPrefix + "_times.txt");
+  for (int frame = 0; frame < frameCount; frame++) timesFile << frameTimes(frame) << endl;
+
+  ofstream densityFile(outputPrefix + "_rho.txt");
+  V2 frameField;
+  VVertex frameFieldVertex;
+  for (int frame = 0; frame < frameCount; frame++) {
+    frameField[] = psiFrames(frame, :);
+    frameFieldVertex = frameField;
+    for (int i = 0; i < VVertex.ndof; i++) densityFile << frameFieldVertex[][i] << " ";
+    densityFile << endl;
+  }
+
+  ofstream marginalFile(outputPrefix + "_marg.txt");
+  for (int frame = 0; frame < frameCount; frame++) {
+    for (int i = 0; i < V1.ndof; i++) marginalFile << marginalFrames(frame, i) << " ";
+    marginalFile << endl;
+  }
+
+  ofstream biasFile(outputPrefix + "_bias.txt");
+  for (int frame = 0; frame < frameCount; frame++) {
+    for (int i = 0; i < V1.ndof; i++) biasFile << biasFrames(frame, i) << " ";
+    biasFile << endl;
+  }
+
+  ofstream parametersFile(outputPrefix + "_params.txt");
+  parametersFile << "alpha "  << alpha        << endl
+                 << "method " << outputPrefix << endl;
+  writeParameters(parametersFile);
+
+  cout << "wrote " << frameCount << " frames with prefix '" << outputPrefix << "'" << endl;
+}
