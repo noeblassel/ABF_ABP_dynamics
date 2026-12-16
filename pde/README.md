@@ -32,7 +32,7 @@ LARGE_M_RHO 3    3600  1   1.8
 
 ## Reproducing the figures
 
-Run these commands from the `pde` folder. Numerical results are written to a folder `rates_results/`, and figures to `plots/`.
+Run these commands from the `pde` folder. Numerical results are written to a folder `rates_results/`, and figures to `plots/`. **Warning**: we advise running the simulations for Figure 3 on a cluster or dedicated workstation, as running the full parameter grid takes on the order of 1000 CPU hours.
 
 ```bash
 # Figure 2
