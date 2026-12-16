@@ -16,7 +16,7 @@
 
   while (fixedPointSteps < fixedPointMaxSteps && fixedPointIncrement >= fixedPointTolerance) {
     implicitStep
-    fixedPointIncrement = int2d(mesh2D)(abs(psi - psiOld)); # L1 residual
+    fixedPointIncrement = int2d(mesh2D)(abs(psi - psiOld)); // L1 residual
     psiOlder = psiOld; psiOld = psi;
     fixedPointSteps++;
   }

@@ -50,7 +50,7 @@ macro implicitStep
   conditionalPsi = psiOld / marginalExtendedFloored;
   biasMatrix = biasForm(V2, V2);
   real[int] rightHandSide = massOverTimeStep * psiOld[];
-  psi[] = 2*psiOld[]; psi[] -= psiOlder[]; // initial guess
+  psi[] = 2*psiOld[]; psi[] -= psiOlder[];
   LinearGMRES(applySystemMatrix, psi[], rightHandSide, precon=preconditioner, nbiter=300, eps=gmresTolerance);
   clampNormalize(psi);
 } // EOM
